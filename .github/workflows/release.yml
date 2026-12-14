@@ -19,11 +19,17 @@ jobs:
     env:
       BUNDLE: Multipneus-Simulator-0.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           lfs: true
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - name: Verify the source of a packaging retry
+        if: contains(github.ref_name, '+build.')
+        run: |
+          version="${GITHUB_REF_NAME%%+build.*}"
+          git diff --exit-code "refs/tags/$version" HEAD -- . ':(exclude).github'
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -95,7 +101,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Multipneus Simulator $GITHUB_REF_NAME" \
-            --notes "Android 7+ (ARM) · Descarrega o ficheiro APK para o telemóvel. O ZIP inclui o projeto Godot e a versão Windows x64." \
+          version="${GITHUB_REF_NAME%%+build.*}"
+          gh release create "$version" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Multipneus Simulator $version" \
+            --notes "Android 7+ (ARM) · Descarrega o APK e escolhe Novo jogo. Joga na horizontal. Toca no objetivo para caminhar e volta a tocar para interagir. O ZIP inclui o projeto Godot e a versão Windows x64. Uma alteração da chave de assinatura exige reinstalação." \
             Multipneus-Simulator-0.2.apk Multipneus-Simulator-0.2.zip
