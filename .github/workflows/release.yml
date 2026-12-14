@@ -1,0 +1,108 @@
+name: Android and Windows release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BUNDLE: Multipneus-Simulator-0.2
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the source of a packaging retry
+        if: contains(github.ref_name, '+build.')
+        run: |
+          version="${GITHUB_REF_NAME%%+build.*}"
+          git diff --exit-code "refs/tags/$version" HEAD -- . ':(exclude).github'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bash .github/scripts/install-godot.sh --templates
+      - name: Prepare Android SDK and Godot imports
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
+          godot --headless --import
+      - name: Export and verify signed APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/signing.p12"
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+            : "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:?Missing ANDROID_KEY_ALIAS}"
+            : "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:?Missing ANDROID_KEY_PASSWORD}"
+          else
+            echo "::notice::Using a temporary demo key. Changing keys requires reinstalling the app."
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER=multipneus
+            GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(openssl rand -hex 32)"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+            keytool -genkeypair -storetype PKCS12 -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" \
+              -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD -alias multipneus \
+              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Multipneus Simulator"
+          fi
+          apk="$RUNNER_TEMP/$BUNDLE.apk"
+          godot --headless --export-release Android "$apk"
+          apksigner verify --verbose "$apk"
+          zipalign -c -P 16 4 "$apk"
+          unzip -tq "$apk" assets/project.binary
+          unzip -p "$apk" assets/data/catalog.json | cmp data/catalog.json -
+          unzip -p "$apk" assets/assets/ui/BarlowLicense.txt | cmp assets/ui/BarlowLicense.txt -
+          aapt dump badging "$apk" | grep -F "package: name='pt.multipneus.simulator'"
+      - name: Package source project and Windows x86-64
+        shell: bash
+        run: |
+          folder="$RUNNER_TEMP/$BUNDLE"
+          mkdir -p "$folder/projeto" "$folder/build/windows"
+          godot --headless --export-release "Windows Desktop" "$folder/build/windows/Multipneus-Simulator.exe"
+          git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$folder/projeto"
+          cp README.md "$folder/"
+          cd "$RUNNER_TEMP"
+          zip -qr "$BUNDLE.zip" "$BUNDLE"
+          unzip -tq "$BUNDLE.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multipneus
+          path: |
+            ${{ runner.temp }}/Multipneus-Simulator-0.2.apk
+            ${{ runner.temp }}/Multipneus-Simulator-0.2.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: multipneus
+      - name: Publish APK and source/Windows ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME%%+build.*}"
+          gh release create "$version" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Multipneus Simulator $version" \
+            --notes "Android 7+ (ARM) · Descarrega o APK e escolhe Novo jogo. Joga na horizontal. Toca no objetivo para caminhar e volta a tocar para interagir. O ZIP inclui o projeto Godot e a versão Windows x64. Uma alteração da chave de assinatura exige reinstalação." \
+            Multipneus-Simulator-0.2.apk Multipneus-Simulator-0.2.zip

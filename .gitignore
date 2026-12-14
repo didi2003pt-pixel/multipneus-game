@@ -1,0 +1,15 @@
+.godot/
+build/
+*.import
+*.keystore
+*.jks
+*.apk
+*.aab
+*.pck
+*.exe
+*.tmp
+*.bak
+*.log
+.env
+export_credentials.cfg
+.DS_Store
