@@ -78,6 +78,10 @@ func _menu(next: String) -> void:
 func _home() -> void:
 	playing = false
 	bay.settle(game)
+	bay.carried.hide()
+	bay.on_changer.hide()
+	for side in 2:
+		bay.car.wheel(side).show()
 	camera.make_current()
 	camera.fov = 45
 	camera.position = Vector3(2.34,1.85,-4.91)
@@ -223,6 +227,7 @@ func _action(key: String) -> void:
 func _arrived(key: String) -> void:
 	if key in Bay.REAR:
 		game.mark_tutorial(7)
+		hud.update_tutorial()
 	audio.play("confirm")
 
 func _interact(key: String) -> void:

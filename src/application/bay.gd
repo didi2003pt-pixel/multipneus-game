@@ -17,7 +17,7 @@ var car := Car.new()
 var person := Customer.new()
 var stations: Dictionary = {}
 var on_changer := Car.make_wheel(false)
-var on_balancer := Car.make_wheel(false)
+var carried := Car.make_wheel(false)
 var previous_client := -1
 var walking: Tween
 
@@ -37,16 +37,18 @@ func build(root: Node) -> void:
 	root.get_node("Workshop").add_child(on_changer)
 	on_changer.position = Vector3(5.64,1.04,-0.85)
 	on_changer.rotation.z = PI / 2
-	root.get_node("Workshop").add_child(on_balancer)
-	on_balancer.position = Vector3(5.13,0.91,1.45)
-	on_balancer.rotation.y = PI
+	root.get_node("Player").camera.add_child(carried)
+	carried.position = Vector3(0.06,-0.56,-0.58)
+	carried.rotation.y = -1.02
+	for mesh: MeshInstance3D in carried.get_children():
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var locations := [
 		Station.new("desk",Vector3(-4.65,1.44,1.35),Vector3(-4.4,0,3.6),"Falar com cliente"),
 		Station.new("computer",Vector3(-5.95,1.35,2.4),Vector3(-5.6,0,3.6),"Consultar stock"),
 		Station.new("left",Vector3(-0.88,0.58,1.275),Vector3(-2.4,0,1.6),"Retirar roda"),
 		Station.new("right",Vector3(0.88,0.58,1.275),Vector3(2.4,0,1.6),"Retirar roda"),
 		Station.new("changer",on_changer.position,Vector3(4,0,-0.8),"Desmontar pneu"),
-		Station.new("balancer",on_balancer.position,Vector3(3.6,0,1.6),"Equilibrar roda")
+		Station.new("balancer",Vector3(5.13,0.91,1.45),Vector3(3.6,0,1.6),"Equilibrar roda")
 	]
 	for station: Station in locations:
 		stations[station.id] = station
@@ -65,7 +67,8 @@ func sync(game: Game) -> void:
 		stations[REAR[i]].prompt = "Reinstalar roda" if game.wheels[i] == 4 else "Retirar roda"
 	on_changer.visible = game.wheels.has(2)
 	on_changer.get_node("Tire").visible = false
-	on_balancer.visible = game.wheels.has(4)
+	carried.visible = game.wheels.has(1) or game.wheels.has(3) or game.wheels.has(4)
+	Car.set_worn(carried,game.wheels.has(1))
 	stations.changer.prompt = "Montar pneu" if game.wheels.has(2) else "Desmontar pneu"
 	stations.desk.prompt = {"ready":"Finalizar serviço","quote":"Criar orçamento"}.get(game.stage,"Falar com cliente")
 	for station: Station in stations.values():

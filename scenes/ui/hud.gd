@@ -11,6 +11,7 @@ var targets: Array = []
 var markers := {}
 var game: Game
 var primary: Button
+var objective_title: Label
 var current := ""
 var destination := ""
 var touch_mode := false
@@ -45,7 +46,7 @@ func configure(session: Game, actor: Walker, goals: Array, on_touch: bool) -> vo
 		header = "TUTORIAL    %02d / 13" % game.tutorial
 	elif game.stage == "work":
 		header = "RODAS CONCLUÍDAS    %d / 2" % game.wheels.count(5)
-	Kit.label(info,header,17,Kit.ACCENT,Brand.BOLD)
+	objective_title = Kit.label(info,header,17,Kit.ACCENT,Brand.BOLD)
 	Kit.label(info,game.objective(),22)
 	for target: Area3D in targets:
 		var glyph := "wheel"
@@ -67,6 +68,10 @@ func configure(session: Game, actor: Walker, goals: Array, on_touch: bool) -> vo
 		Kit.place(hints,Vector2(0,1),Vector2(42,-93),Vector2.ZERO)
 		Kit.label(hints,"WASD   Andar      E   Interagir      Esc   Pausa",19)
 	queue_redraw()
+
+func update_tutorial() -> void:
+	if game.client_index == 0:
+		objective_title.text = "TUTORIAL    %02d / 13" % game.tutorial
 
 func refresh(key: String, prompt: String, nearby: bool) -> void:
 	current = key
