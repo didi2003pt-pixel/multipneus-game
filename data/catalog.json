@@ -1,0 +1,40 @@
+{
+    "vehicle": "Ribatejo Compact",
+    "mounting_per_tyre": 1000,
+    "clients": [
+        {
+            "name": "Inês Santos",
+            "plate": "MP-01-RB",
+            "budget": 23000,
+            "request": "Bom dia. Preciso de trocar os dois pneus traseiros. Já estão bastante gastos.",
+            "size": "195/65 R15",
+            "current": "Sorraia Eco · 2 mm",
+            "options": ["SE15", "LT15", "MG15"]
+        },
+        {
+            "name": "Rui Carvalho",
+            "plate": "MP-02-RB",
+            "budget": 13500,
+            "request": "Preciso de dois pneus atrás. Com montagem, só posso gastar 135 euros.",
+            "size": "195/65 R15",
+            "current": "Lezíria Touring · 2 mm",
+            "options": ["SE15", "LT15", "MG15"]
+        },
+        {
+            "name": "Marta Lopes",
+            "plate": "MP-03-RB",
+            "budget": 26000,
+            "request": "Queria dois Montado Grip atrás. Se não houver, aceito outro modelo da mesma medida.",
+            "size": "205/55 R16",
+            "current": "Montado Grip · 1,8 mm",
+            "options": ["MG16", "LT16"]
+        }
+    ],
+    "products": {
+        "SE15": {"name": "Sorraia Eco", "segment": "ECONÓMICO", "size": "195/65 R15", "unit_price": 5200, "unit_cost_cents": 3350, "on_hand": 4},
+        "LT15": {"name": "Lezíria Touring", "segment": "INTERMÉDIO", "size": "195/65 R15", "unit_price": 6900, "unit_cost_cents": 4500, "on_hand": 4},
+        "MG15": {"name": "Montado Grip", "segment": "PREMIUM", "size": "195/65 R15", "unit_price": 9400, "unit_cost_cents": 5800, "on_hand": 4},
+        "MG16": {"name": "Montado Grip", "segment": "PREMIUM", "size": "205/55 R16", "unit_price": 11000, "unit_cost_cents": 6900, "on_hand": 0},
+        "LT16": {"name": "Lezíria Touring", "segment": "INTERMÉDIO", "size": "205/55 R16", "unit_price": 8300, "unit_cost_cents": 5600, "on_hand": 2}
+    }
+}
