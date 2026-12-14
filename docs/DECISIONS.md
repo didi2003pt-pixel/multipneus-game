@@ -1,0 +1,7 @@
+# Decisões da versão 0.2
+
+- O pedido de um APK definiu a prioridade de Android em paisagem. A versão de PC partilha o mesmo ciclo. O ponto de partida em main estava vazio. Usei a versão 4.7.2 instalada e organizei as alterações na branch release/0.2 com um PR de integração.
+- A referência visual orientou a pintura metalizada, as jantes, o contraste entre zonas de sol e sombra e a escala dos veículos. A geometria é original. O vidro é opaco e os reflexos são simulados. A oficina ocupa uma só box e um pequeno pátio. O acesso aos dois Shorts do YouTube devolveu HTTP 403. As etapas e os pesos seguem o caderno de jogo.
+- Os painéis usam funções comuns de composição, tema próprio e tipografia Barlow. O jogador pode andar livremente ou tocar no objetivo para seguir um caminho até à estação. O tempo avança por ações concluídas.
+- Os pneus iniciais estão em consignação. A encomenda especial é paga à entrada e adianta o relógio para a entrega. Recusar custa quatro pontos de reputação. Exceder o limite do segundo cliente reduz a reputação em dois pontos e desconta 5 € da montagem. Atrasos ou uma proposta acima do limite afetam o número de clientes satisfeitos.
+- A gravação conserva a última operação terminada, a ordem, o tutorial e a localização. Ao retomar, o jogador repete uma operação que tenha interrompido a meio, sem débito parcial. A posição de espera ou saída do cliente é reconstruída pelos estados da ordem.
