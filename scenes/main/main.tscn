@@ -1,0 +1,45 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/application/main.gd" id="1"]
+[ext_resource type="Script" path="res://src/workshop/workshop.gd" id="2"]
+[ext_resource type="Script" path="res://src/player/walker.gd" id="3"]
+[ext_resource type="Script" path="res://src/audio/sound.gd" id="4"]
+[ext_resource type="Theme" path="res://assets/ui/multipneus_theme.tres" id="5"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1")
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="World"]
+far = 90.0
+current = true
+
+[node name="Workshop" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+script = ExtResource("3")
+
+[node name="Vehicles" type="Node3D" parent="."]
+
+[node name="NPCs" type="Node3D" parent="."]
+
+[node name="InteractionSystem" type="Node3D" parent="."]
+
+[node name="GameSystems" type="Node" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Screen" type="Control" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("5")
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("4")
+
