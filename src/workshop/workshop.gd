@@ -530,7 +530,7 @@ func _forecourt() -> void:
 		_tree(Vector3(s*10.49,0,12.65),1.23)
 		_tree(Vector3(s*4.73,0,15.77),0.98)
 		zone("Hills", false)
-		oval(Vector3(s*12,-1.62,-9),Vector3(24,7.65,13.2),Color("#678253"))
+		oval(Vector3(s*12,-1.62,-15),Vector3(24,7.65,13.2),Color("#678253"))
 		oval(Vector3(s*24,-2.61,30),Vector3(99,17,14),Color("#627257"))
 	zone("Houses",false)
 	_house(Vector3(-9.42,0,18.75),Color("#c7c3ad"),2)
