@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="100" fill="#141920"/>
+<g transform="skewX(-14) translate(65)">
+<path fill="#ff681c" d="M56 360V144h105l44 100 44-100h101v216h-75V242l-50 118h-44l-50-118v118Z"/>
+<path fill="#faf6ea" d="M370 144h47v216h-47zM435 144h18v216h-18z"/>
+</g></svg>
