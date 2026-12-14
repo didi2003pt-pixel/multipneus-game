@@ -12,7 +12,18 @@ const Desk := preload("res://scenes/ui/desk.gd")
 const Hud := preload("res://scenes/ui/hud.gd")
 const Operation := preload("res://src/service/operation.gd")
 const Sound := preload("res://src/audio/sound.gd")
-const START := Vector3(-1.5,0.02,4.45)
+const Board := preload("res://scenes/ui/appointments.gd")
+const Alignment := preload("res://src/service/alignment/operation.gd")
+const Heavy := preload("res://src/service/heavy/operation.gd")
+const Repair := preload("res://src/service/repair/operation.gd")
+const START := Bay.EMPLOYEE + Vector3.UP * 0.02
+const DISPLAY_CAMERAS := [
+	[Vector3(2.34,1.85,-4.91),Vector3(1.01,1.03,0.65),45],
+	[Vector3(2.62,2.1,-5.0),Vector3(1.12,0.96,0.65),49],
+	[Vector3(2.85,2.05,-5.0),Vector3(1.2,1.23,0.65),51],
+	[Vector3(7.7,2.1,-5.1),Vector3(14.55,1.49,-1.62),74],
+	[Vector3(14.55,2.25,-5.0),Vector3(12.1,1.18,0.9),56]
+]
 
 @onready var player: Walker = $Player
 @onready var camera: Camera3D = $World/Camera
@@ -25,7 +36,10 @@ var prefs := Prefs.new()
 var mode := ""
 var playing := false
 var hud: Hud
-var operation: Operation
+var operation: Control
+var classic := false
+var display_index := 1
+var vehicle_label: Label
 var toast: PanelContainer
 var fps: Label
 var intro := 0.0
@@ -68,7 +82,10 @@ func _menu(next: String) -> void:
 	menus.command.connect(_command)
 	menus.adjusted.connect(prefs.apply.bind(player,audio))
 	match mode:
-		"home": menus.home(game.has_save())
+		"home":
+			menus.home(game.has_save())
+			vehicle_label = menus.vehicle_label
+			_show_vehicle()
 		"confirm": menus.confirm_new()
 		"pause": menus.pause()
 		"settings": menus.settings(prefs)
@@ -78,20 +95,26 @@ func _menu(next: String) -> void:
 func _home() -> void:
 	playing = false
 	bay.settle(game)
-	bay.carried.hide()
-	bay.on_changer.hide()
-	for side in 2:
-		bay.car.wheel(side).show()
 	camera.make_current()
-	camera.fov = 45
-	camera.position = Vector3(2.34,1.85,-4.91)
-	camera.look_at(Vector3(1.01,1.03,0.65))
 	_menu("home")
+
+func _show_vehicle() -> void:
+	var model := game.vehicle_preview(display_index)
+	bay.preview(model.kind,Bay.PAINT[display_index],model.plate)
+	vehicle_label.text = model.vehicle.to_upper()
+	var view: Array = DISPLAY_CAMERAS[display_index]
+	camera.position = view[0]
+	camera.look_at(view[1])
+	camera.fov = view[2]
 
 func _command(id: String) -> void:
 	audio.play("click")
 	match id:
-		"new":
+		"prev_vehicle","next_vehicle":
+			display_index = posmod(display_index + (1 if id == "next_vehicle" else -1),DISPLAY_CAMERAS.size())
+			_show_vehicle()
+		"new","classic":
+			classic = id == "classic"
 			if game.has_save():
 				_menu("confirm")
 			else:
@@ -113,11 +136,14 @@ func _command(id: String) -> void:
 
 func _start() -> void:
 	game = Game.new()
+	if not classic:
+		game.start_shift()
 	playing = true
 	player.position = START
-	player.face(Vector3(-4.2,1.32,1.35))
+	player.face(bay.stations.desk.focus)
 	bay.sync(game)
-	bay.client_walk(true)
+	if classic:
+		bay.client_walk(true)
 	audio.play("door")
 	_change("intro")
 	camera.make_current()
@@ -131,8 +157,8 @@ func _cinematic(delta: float) -> void:
 	intro += delta
 	var t := smoothstep(0,1,intro / 4.2)
 	camera.fov = 61
-	camera.position = Vector3(2.1,2.1,13.3).lerp(START + Vector3.UP*Walker.EYES,t)
-	camera.look_at(Vector3(0,3.8,5.25).lerp(Vector3(-4.2,1.32,1.35),t))
+	camera.position = Vector3(2.1,2.1,13.3).lerp(Vector3(-2.6,1.7,4.6),t)
+	camera.look_at(Vector3(0,3.8,5.25).lerp(Vector3(-4.6,1.35,2.45),t))
 	if intro >= 4.2:
 		_play()
 
@@ -164,6 +190,14 @@ func _resume_save() -> void:
 func _play() -> void:
 	bay.settle(game)
 	player.camera.make_current()
+	if game.stage == "board":
+		_change("board")
+		var board := Board.new()
+		screen.add_child(board)
+		board.selected.connect(func(index: int) -> void: _request("choose",str(index)))
+		board.closed.connect(_command.bind("home"))
+		board.show_jobs(game)
+		return
 	if game.stage in ["receipt","day_end"]:
 		_panel(game.stage)
 		return
@@ -182,9 +216,11 @@ func _near(station: Station) -> bool:
 	var relative := player.position-station.position
 	relative.y = 0
 	if station.id == "desk":
-		return relative.length() < 3.05 and player.position.z > 2.82
+		return relative.length() < 3.05 and player.position.z < 1.98 and player.position.x < -3.85
 	if station.id == "computer":
-		return relative.length() < 2.2 and player.position.z > 2.82
+		return relative.length() < 2.2 and player.position.z < 1.98
+	if station.id == "heavy_wheel":
+		return relative.length() < 2.55 and player.position.x > 12.5
 	if station.id in Bay.REAR:
 		return relative.length() <= 2.2 and signf(player.position.x) == signf(station.position.x)
 	return relative.length() < 2.45
@@ -233,8 +269,12 @@ func _arrived(key: String) -> void:
 func _interact(key: String) -> void:
 	match game.stage:
 		"reception","quote","computer","ready":
+			bay.settle(game)
 			_panel(game.stage)
 		"work":
+			if game.order.has("service_step"):
+				_special_service()
+				return
 			var index := game.active_wheel()
 			if key in Bay.REAR:
 				index = Bay.REAR.find(key)
@@ -263,6 +303,7 @@ func _request(action: String, value: String) -> void:
 			if _save():
 				_home()
 			return
+		"choose": result = game.choose(value.to_int())
 		"talk": result = game.talk()
 		"propose": result = game.propose(value)
 		"decide": result = game.decide(value)
@@ -278,11 +319,20 @@ func _request(action: String, value: String) -> void:
 			notify(result.message,true)
 		return
 	bay.sync(game)
-	if game.stage == "quote":
+	if action == "choose":
+		player.position = START
+		player.face(bay.stations.desk.focus)
+		_play()
+		bay.client_walk(true)
+		audio.play("door")
+	elif game.stage == "board":
+		_play()
+	elif game.stage == "quote":
 		_panel("quote")
 	elif game.stage in ["receipt","day_end"]:
 		_panel(game.stage)
-		bay.client_walk(false)
+		if action == "pay":
+			bay.client_walk(false)
 		audio.play("payment" if action == "pay" else "door")
 	else:
 		_play()
@@ -290,18 +340,58 @@ func _request(action: String, value: String) -> void:
 		notify(result.message)
 	_save()
 
-func _service(index: int, step: int) -> void:
+func _begin_operation(scene: Control, finish: Callable) -> void:
 	_change("service")
-	operation = Operation.new()
+	operation = scene
 	screen.add_child(operation)
-	operation.car_paint = Bay.PAINT[game.client_index]
 	operation.sound.connect(audio.play)
-	operation.cancelled.connect(_play)
-	operation.completed.connect(_completed.bind(index,step))
+	# Switch back after the emulated mouse event has finished dispatching.
+	# Otherwise the same touch can start walking via the new HUD underneath.
+	operation.cancelled.connect(_play,CONNECT_DEFERRED)
+	operation.completed.connect(finish,CONNECT_DEFERRED)
+
+func _service(index: int, step: int) -> void:
+	_begin_operation(Operation.new(),_completed.bind(index,step))
+	operation.car_paint = Bay.PAINT[game.client_index]
 	operation.start(step,index)
 
+func _special_service() -> void:
+	var step := game.service_step
+	var job: String = game.order.job
+	var finish := _service_completed.bind(step)
+	match job:
+		"alignment":
+			_begin_operation(Alignment.new(),finish)
+			operation.car_paint = Bay.PAINT[game.client_index]
+			operation.plate = game.client().plate
+			operation.start(game.client().kind)
+		"truck","tractor":
+			if step == 0:
+				_service_completed(step)
+				return
+			_begin_operation(Heavy.new(),finish)
+			operation.car_paint = Bay.PAINT[game.client_index]
+			operation.start(job,step-1)
+		"puncture","headlights":
+			if job == "puncture" and step != 1:
+				_begin_operation(Operation.new(),finish)
+				operation.car_paint = Bay.PAINT[game.client_index]
+				operation.start([Operation.Job.REMOVE,-1,Operation.Job.BALANCE,Operation.Job.INSTALL][step],0)
+			else:
+				_begin_operation(Repair.new(),finish)
+				operation.start(job)
+
 func _completed(index: int, step: int) -> void:
-	var result := game.advance(index,step)
+	_apply_result(game.advance(index,step))
+
+func _service_completed(step: int) -> void:
+	var result := game.perform(step)
+	_apply_result(result)
+	if result.ok and game.order.job in Bay.HEAVY and game.service_step in [2,4]:
+		bay.transfer_wheel(game.service_step)
+		audio.play("rollers")
+
+func _apply_result(result: Dictionary) -> void:
 	bay.sync(game)
 	_play()
 	notify(result.message,not result.ok)
@@ -340,7 +430,7 @@ func _back() -> void:
 				_menu("pause" if playing else "home")
 		"service": operation.cancel()
 		"licenses": _menu("credits")
-		"receipt","day_end":
+		"board","receipt","day_end":
 			if _save():
 				_home()
 		"home": get_tree().quit()
@@ -355,7 +445,7 @@ func _input(event: InputEvent) -> void:
 			_back()
 		elif event.keycode == KEY_E and mode == "play":
 			var aimed := player.in_sight(3.4)
-			_action(aimed.id if aimed else current)
+			_action(aimed.id if aimed and aimed.id in targets else current)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_TAB and mode == "play" and game.stage in ["work","ready"]:
 			_panel("order")

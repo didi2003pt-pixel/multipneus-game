@@ -3,6 +3,7 @@ extends RefCounted
 const Result = preload("res://src/domain/result.gd")
 const PAYMENT = "RECEITA_SERVICO"
 const TYRE = "CUSTO_PNEU"
+const MATERIAL = "CUSTO_MATERIAL"
 const PURCHASE = "COMPRA_STOCK"
 const ADJUSTMENT = "AJUSTE"
 
@@ -32,9 +33,9 @@ func post(kind: String, cents: int, order_id: String, key: String, minutes: int)
 		return Result.failure("DUPLICATE", "Este movimento já foi registado.")
 	if kind == PAYMENT and (order_id.is_empty() or cents <= 0 or key != "payment:" + order_id):
 		return Result.failure("INVALID_PAYMENT", "Verifica o valor e a ordem de trabalho.")
-	if kind in [TYRE, PURCHASE] and cents >= 0:
+	if kind in [TYRE, MATERIAL, PURCHASE] and cents >= 0:
 		return Result.failure("INVALID_COST", "O custo tem de ser uma despesa.")
-	if kind not in [PAYMENT, TYRE, PURCHASE, ADJUSTMENT] or key.is_empty():
+	if kind not in [PAYMENT, TYRE, MATERIAL, PURCHASE, ADJUSTMENT] or key.is_empty():
 		return Result.failure("INVALID_ENTRY", "Movimento inválido.")
 	_entries.append({
 		"id": _entries.size() + 1,

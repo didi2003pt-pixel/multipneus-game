@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      BUNDLE: Multipneus-Simulator-0.2
+      BUNDLE: Multipneus-Simulator-0.3
     steps:
       - uses: actions/checkout@v5
         with:
@@ -65,9 +65,12 @@ jobs:
           apksigner verify --verbose "$apk"
           zipalign -c -P 16 4 "$apk"
           unzip -tq "$apk" assets/project.binary
+          for service in tyres alignment puncture truck tractor headlights; do
+            unzip -tq "$apk" "assets/assets/ui/fleet/$service.png.import"
+          done
           unzip -p "$apk" assets/data/catalog.json | cmp data/catalog.json -
           unzip -p "$apk" assets/assets/ui/BarlowLicense.txt | cmp assets/ui/BarlowLicense.txt -
-          aapt dump badging "$apk" | grep -F "package: name='pt.multipneus.simulator'"
+          aapt dump badging "$apk" | grep -F "package: name='pt.multipneus.simulator.coruche'"
       - name: Package source project and Windows x86-64
         shell: bash
         run: |
@@ -83,8 +86,8 @@ jobs:
         with:
           name: multipneus
           path: |
-            ${{ runner.temp }}/Multipneus-Simulator-0.2.apk
-            ${{ runner.temp }}/Multipneus-Simulator-0.2.zip
+            ${{ runner.temp }}/Multipneus-Simulator-0.3.apk
+            ${{ runner.temp }}/Multipneus-Simulator-0.3.zip
           if-no-files-found: error
 
   publish:
@@ -104,5 +107,5 @@ jobs:
           version="${GITHUB_REF_NAME%%+build.*}"
           gh release create "$version" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Multipneus Simulator $version" \
-            --notes "Android 7+ (ARM) · Descarrega o APK e escolhe Novo jogo. Joga na horizontal. Toca no objetivo para caminhar e volta a tocar para interagir. O ZIP inclui o projeto Godot e a versão Windows x64. Uma alteração da chave de assinatura exige reinstalação." \
-            Multipneus-Simulator-0.2.apk Multipneus-Simulator-0.2.zip
+            --notes "Android 7+ (ARM) · Descarrega o APK e abre Multipneus Coruche. Em Novo jogo escolhe uma das seis marcações, de ligeiros a pesados e tratores. A versão 0.3 instala-se ao lado da 0.2 e tem uma gravação própria. O ZIP inclui o projeto Godot e a versão Windows x64." \
+            Multipneus-Simulator-0.3.apk Multipneus-Simulator-0.3.zip

@@ -1,5 +1,14 @@
 # Histórico
 
+## [0.3.0]
+
+- A receção passou a colocar o cliente junto à porta e o jogador atrás do balcão, de frente para o computador.
+- A agenda permite escolher a ordem de seis marcações. O turno clássico continua disponível no menu.
+- A oficina ganhou um pavilhão de pesados, um carro elevatório, uma desmontadora hidráulica, uma consola de alinhamento, uma bancada de reparação e um regloscópio.
+- O seletor do menu mostra os cinco modelos 3D. A agenda identifica cada veículo e o serviço pedido.
+- A economia inclui os descontos do cartão CAI e o consumo de pneus de pesados, pneus agrícolas e kits de reparação.
+- No Android a aplicação chama-se Multipneus Coruche e instala-se em paralelo com a 0.2. O progresso fica separado. A validação num aparelho físico continua pendente.
+
 ## [0.2.0]
 
 - **Adicionado** · Oficina 3D em primeira pessoa, três clientes, orçamentos, stock, cinco operações por roda, reputação, pagamentos, gravação e resumo do dia.

@@ -6,6 +6,11 @@ const LOWER := Color("#4c5961")
 const TILE := Color("#787f83")
 const AIR := Color("#25bbd7")
 const SIDES := [-1.0, 1.0]
+const HeavyBay := preload("res://src/workshop/heavy_bay.gd")
+const Diagnostics := preload("res://src/workshop/diagnostics.gd")
+
+var heavy_bay := HeavyBay.new()
+var diagnostics := Diagnostics.new()
 
 func _ready() -> void:
 	begin()
@@ -30,6 +35,17 @@ func _ready() -> void:
 	zone("Detail", false)
 	_details()
 	bake()
+	heavy_bay.name = "HeavyBay"
+	heavy_bay.stock_mesh = _shapes["StockTyre"]
+	add_child(heavy_bay)
+	diagnostics.name = "DiagnosticStations"
+	add_child(diagnostics)
+
+func set_alignment(active: bool) -> void:
+	diagnostics.set_alignment(active)
+
+func set_trolley_taken(taken: bool) -> void:
+	heavy_bay.get_node("WheelTrolley").visible = not taken
 
 func _daylight() -> void:
 	var world := WorldEnvironment.new()
@@ -64,6 +80,8 @@ func _daylight() -> void:
 	_lamp(Vector3(-3.9,3.35,1.3),Color("#ffefd4"),2.04,5.6)
 	_lamp(Vector3(3.55,3.2,0.12),Color("#ccedff"),1.95,6.1)
 	_lamp(Vector3(0,3,-3.25),Color("#eaf7ff"),1.25,4.6)
+	_lamp(Vector3(9.61,4.31,1.1),Color("#fff0df"),2.53,7.3)
+	_lamp(Vector3(14.03,4.15,-1.7),Color("#daeeff"),2.92,7.8)
 
 func _lamp(at: Vector3, color: Color, strength: float, reach: float) -> void:
 	var lamp := OmniLight3D.new()
@@ -84,18 +102,28 @@ func _shell() -> void:
 		var h: float = row[1]-row[0]
 		box(Vector3(0,y,-5.58), Vector3(14,h,0.16), row[2],Finish.CONCRETE)
 		for s: float in SIDES:
-			box(Vector3(7.08*s,y,0), Vector3(0.16,h,11.3), row[2],Finish.CONCRETE)
+			if s < 0:
+				box(Vector3(-7.08,y,0),Vector3(0.16,h,11.3),row[2],Finish.CONCRETE)
+			else:
+				# Keep the aisle between the two workshops open at floor level.
+				box(Vector3(7.08,y,-1.325),Vector3(0.16,h,8.65),row[2],Finish.CONCRETE)
+				box(Vector3(7.08,y,5.425),Vector3(0.16,h,0.45),row[2],Finish.CONCRETE)
 			box(Vector3(5.25*s,y,5.58),Vector3(3.5,h,0.16),row[2],Finish.CONCRETE)
+	box(Vector3(7.08,3.75,4.1),Vector3(0.16,2.50,2.2),WALL,Finish.CONCRETE)
+	barrier(Vector3(7.1,2.5,-1.325),Vector3(0.2,5,8.65))
+	barrier(Vector3(7.1,2.5,5.425),Vector3(0.2,5,0.45))
+	barrier(Vector3(-7.1,2.5,0),Vector3(0.2,5,11.6))
 	box(Vector3(0,4.37,5.58),Vector3(7,1.26,0.16),WALL)
 	barrier(Vector3(0,2.5,-5.6),Vector3(14.4,5,0.2))
 	box(Vector3(0,0.085,-5.47),Vector3(14,0.17,0.06),DARK)
 	for s: float in SIDES:
-		barrier(Vector3(7.1*s,2.5,0),Vector3(0.2,5,11.6))
 		barrier(Vector3(5.25*s,2.5,5.58),Vector3(3.5,5,0.16))
-		box(Vector3(6.96*s,0.085,0),Vector3(0.08,0.17,11),DARK)
+		box(Vector3(6.96*s,0.085,-1.25 if s > 0 else 0.0),Vector3(0.08,0.17,8.5 if s > 0 else 11),DARK)
 		for z: float in [-5.37,-2.75,0.0,2.75,5.37]:
 			box(Vector3(6.92*s,2.5,z),Vector3(0.16,5.0,0.16),IRON,Finish.STEEL)
 		for z: float in [-4.02,-1.37,1.37,4.02]:
+			if s > 0:
+				continue
 			box(Vector3(6.955*s,3.59,z),Vector3(0.11,1.28,2.3),DARK)
 			for i: int in 4:
 				box(Vector3(6.89*s,3.59,z+(i-1.5)*0.55),Vector3(0.04,1.14,0.51),Color("#cae4ed"),Finish.LIGHT)
@@ -141,7 +169,7 @@ func _roof() -> void:
 			box(Vector3(x,4.064,z),Vector3(2.5,0.084,0.23),STEEL,Finish.STEEL)
 
 func _floor() -> void:
-	barrier(Vector3(0,-0.16,3.5),Vector3(20,0.32,19))
+	barrier(Vector3(4.5,-0.16,3.5),Vector3(29,0.32,19))
 	box(Vector3(0,-0.08,0),Vector3(14,0.16,11.24),TILE,Finish.CONCRETE)
 	box(Vector3(0,0.001,0),Vector3(4.53,0.002,6.2),Color("#68757a"),Finish.CONCRETE)
 	for x: float in [-6,-4,-2,0,2,4,6]:
@@ -284,10 +312,10 @@ func _reception() -> void:
 		box(desk+Vector3(-1.28+0.052*i,0.49,0.346),Vector3(0.038,0.71,0.04),timber)
 	lettering(Brand.NAME,desk+Vector3(0.443,0.5,0.344),0.244)
 	box(desk+Vector3(0.44,0.35,0.344),Vector3(1.11,0.023,0.01),ORANGE)
-	box(desk+Vector3(0.33,1.006,0.078),Vector3(0.33,0.012,0.23),WHITE)
+	box(desk+Vector3(0.33,1.006,-0.078),Vector3(0.33,0.012,0.23),WHITE)
 	for i: int in 7:
-		box(desk+Vector3(0.29,1.014,i*0.024),Vector3(0.19,0.002,0.005),STEEL)
-	rod(desk+Vector3(0.41,1.018,0.03),desk+Vector3(0.44,1.018,0.17),0.006,AIR)
+		box(desk+Vector3(0.37,1.014,-i*0.024),Vector3(0.19,0.002,0.005),STEEL)
+	rod(desk+Vector3(0.25,1.018,-0.03),desk+Vector3(0.22,1.018,-0.17),0.006,AIR)
 	_computer(Vector3(-5.95,1.35,2.4))
 	# Timber and slate partition, with a service light over the counter.
 	barrier(Vector3(-5.45,1.38,0.25),Vector3(3.1,2.76,0.14))
@@ -299,7 +327,16 @@ func _reception() -> void:
 	box(Vector3(-5.4,2.682,1.91),Vector3(2.55,0.04,0.123),WHITE,Finish.LIGHT)
 	lettering("RECEÇÃO",Vector3(-4.96,2.18,0.335),0.465)
 	lettering(Brand.TAGLINE,Vector3(-4.96,1.88,0.335),0.142,ORANGE)
-	_plant(Vector3(-6.54,0,1.12),0.9)
+	_plant(Vector3(-6.60,0,0.80),0.78)
+	# Keep the service board above the customer's head in the clerk's view.
+	var board := Vector3(-5.3,2.69,5.423)
+	box(board+Vector3.BACK*0.042,Vector3(2.94,1.78,0.056),DARK)
+	box(board+Vector3(0,0.846,-0.005),Vector3(2.94,0.085,0.038),ORANGE)
+	lettering("CORUCHE",board+Vector3.UP*0.49,0.372,WHITE,PI)
+	lettering("AZERVADINHA    •    DESDE 2013",board+Vector3.UP*0.187,0.164,ORANGE,PI)
+	lettering("PNEUS    /    FUROS    /    ALINHAMENTOS",board+Vector3.DOWN*0.16,0.146,WHITE,PI)
+	lettering("LIGEIROS    •    PESADOS    •    AGRÍCOLAS",board+Vector3.DOWN*0.419,0.146,WHITE,PI)
+	lettering("FOCAGEM DE FARÓIS",board+Vector3.DOWN*0.678,0.146,WHITE,PI)
 	# Three seats and a poster in the waiting area.
 	barrier(Vector3(-6.67,0.5,4.175),Vector3(0.63,1,1.94))
 	for z: float in [3.58,4.18,4.78]:
@@ -318,17 +355,18 @@ func _computer(at: Vector3) -> void:
 	box(at+Vector3.DOWN*0.338,Vector3(0.265,0.024,0.164),BLACK)
 	box(at+Vector3.DOWN*0.209,Vector3(0.084,0.226,0.065),IRON)
 	box(at,Vector3(0.627,0.36,0.052),BLACK)
-	box(at+Vector3.BACK*0.027,Vector3(0.59,0.315,0.007),DARK,Finish.LIGHT)
-	box(at+Vector3(0,0.113,0.031),Vector3(0.589,0.076,0.003),ORANGE,Finish.LIGHT)
-	lettering(Brand.NAME,at+Vector3(0,0.114,0.034),0.047)
-	lettering("Gestão de stock",at+Vector3(0,0.009,0.034),0.044)
+	box(at+Vector3.FORWARD*0.027,Vector3(0.59,0.315,0.007),DARK,Finish.LIGHT)
+	box(at+Vector3(0,0.113,-0.031),Vector3(0.589,0.076,0.003),ORANGE,Finish.LIGHT)
+	lettering(Brand.NAME,at+Vector3(0,0.114,-0.034),0.047,WHITE,PI)
+	lettering("Gestão de stock",at+Vector3(0,0.009,-0.034),0.044,WHITE,PI)
+	lettering(Brand.NAME,at+Vector3(0,0,0.03),0.048,STEEL)
 	for i: int in 3:
-		box(at+Vector3(0,-0.062-0.029*i,0.033),Vector3(0.438,0.008,0.003),STEEL)
-	box(at+Vector3(0,-0.336,0.243),Vector3(0.464,0.028,0.144),BLACK)
+		box(at+Vector3(0,-0.062-0.029*i,-0.033),Vector3(0.438,0.008,0.003),STEEL)
+	box(at+Vector3(0,-0.336,-0.243),Vector3(0.464,0.028,0.144),BLACK)
 	for i: int in 14:
 		for j: int in 4:
-			box(at+Vector3((i-6.5)*0.031,-0.319,0.199+j*0.03),Vector3(0.027,0.01,0.024),IRON)
-	oval(at+Vector3(0.29,-0.327,0.25),Vector3(0.065,0.051,0.103),BLACK)
+			box(at+Vector3((i-6.5)*0.031,-0.319,-0.199-j*0.03),Vector3(0.027,0.01,0.024),IRON)
+	oval(at+Vector3(-0.29,-0.327,-0.25),Vector3(0.065,0.051,0.103),BLACK)
 
 func _plant(at: Vector3, factor: float) -> void:
 	shadow(at.x,at.z,0.95*factor,0.85*factor,0.5)
@@ -366,7 +404,7 @@ func _storage() -> void:
 		box(center+Vector3(0,2.397,0),Vector3(2.98,0.08,0.68),IRON)
 	# Separate return bay and stacked casings.
 	box(Vector3(-6.89,1.67,-1.34),Vector3(0.081,0.35,1.94),DARK)
-	lettering("PNEUS USADOS",Vector3(-6.84,1.67,-1.34),0.235,WHITE,PI/2)
+	lettering("PNEUS EM FIM DE VIDA",Vector3(-6.84,1.67,-1.34),0.184,WHITE,PI/2)
 	barrier(Vector3(-6.42,0.55,-1.34),Vector3(0.93,1.1,1.84))
 	for s: float in SIDES:
 		shadow(-6.39,-1.34+s*0.39,1.3,1.35)
@@ -492,27 +530,29 @@ func _facade() -> void:
 	lettering("RECEÇÃO    ›",Vector3(-5.31,1.972,5.886),0.333)
 	lettering("PNEUS   /   OFICINA",Vector3(5.31,1.972,5.886),0.292)
 	lettering("01",Vector3(3.653,3.263,6.028),0.239)
-	lettering("SEG — SÁB    •    09:00 — 18:00",Vector3(-5.31,1.25,5.885),0.132)
+	lettering("DIAS ÚTEIS    •    08:30 — 18:00",Vector3(-5.31,1.302,5.885),0.136)
+	lettering("SÁBADO    •    08:30 — 13:00",Vector3(-5.31,1.085,5.885),0.136)
 
 func _forecourt() -> void:
 	zone("Pavement", false)
-	box(Vector3(0,-0.113,10.96),Vector3(23,0.222,10.74),Color("#62666b"),Finish.CONCRETE)
+	box(Vector3(4.44,-0.113,10.96),Vector3(31,0.222,10.74),Color("#62666b"),Finish.CONCRETE)
 	box(Vector3(0,-0.154,0),Vector3(110,0.215,104),Color("#928467"),Finish.CONCRETE)
 	zone("Boundary")
 	# Walls along either side of the workshop lead out to striped parking bays.
-	barrier(Vector3(0,1.2,12.13), Vector3(19,2.4,0.26))
-	box(Vector3(0,0.45,12.17),Vector3(18.9,0.91,0.34),Color("#acaca0"),Finish.CONCRETE)
-	box(Vector3(0,0.93,12.17),Vector3(18.99,0.077,0.4),IRON)
-	for i: int in 79:
+	barrier(Vector3(4.39,1.2,12.13),Vector3(27.72,2.4,0.26))
+	box(Vector3(4.39,0.45,12.17),Vector3(27.59,0.91,0.34),Color("#acaca0"),Finish.CONCRETE)
+	box(Vector3(4.39,0.93,12.17),Vector3(27.68,0.077,0.4),IRON)
+	for i: int in 115:
 		box(Vector3(-9.36+i*0.24,1.216,12.193),Vector3(0.035,0.54,0.037),IRON,Finish.STEEL)
-	box(Vector3(0,1.5,12.193),Vector3(18.97,0.049,0.054),DARK)
+	box(Vector3(4.39,1.5,12.193),Vector3(27.66,0.049,0.054),DARK)
+	barrier(Vector3(-8.15,1.2,5.56),Vector3(2.31,2.4,0.32))
+	box(Vector3(-8.15,0.91,5.56),Vector3(2.31,1.82,0.32),WALL,Finish.CONCRETE)
 	for s: float in SIDES:
 		zone("Boundary")
-		barrier(Vector3(8.15*s,1.2,5.56),Vector3(2.31,2.4,0.32))
-		barrier(Vector3(9.29*s,1.2,8.94),Vector3(0.19,2.4,6.75))
-		box(Vector3(8.15*s,0.91,5.56),Vector3(2.31,1.82,0.32),WALL,Finish.CONCRETE)
-		box(Vector3(9.29*s,0.6,8.94),Vector3(0.19,1.21,6.74),WALL,Finish.CONCRETE)
-		box(Vector3(9.29*s,1.25,8.94),Vector3(0.24,0.091,6.74),IRON)
+		var edge := -9.29 if s < 0 else 18.076
+		barrier(Vector3(edge,1.2,8.94),Vector3(0.19,2.4,6.75))
+		box(Vector3(edge,0.6,8.94),Vector3(0.19,1.21,6.74),WALL,Finish.CONCRETE)
+		box(Vector3(edge,1.25,8.94),Vector3(0.24,0.091,6.74),IRON)
 		for i: int in 3:
 			var x := s*(4.02+2.34*i)
 			box(Vector3(x,0.003,9.5),Vector3(0.076,0.004,4.38),WHITE)
@@ -523,11 +563,11 @@ func _forecourt() -> void:
 					box(Vector3(x+s*1.17+k*0.34,0.079,11.31),Vector3(0.255,0.142,0.228),YELLOW)
 		# Small perimeter around local terrain, no walkable streets.
 		zone("Houses",false)
-		_house(Vector3(s*15.1,0,9.55),Color("#beae94"),2)
+		_house(Vector3(edge+7.82*s,0,9.55),Color("#beae94"),2)
 		zone("Trees")
-		_tree(Vector3(s*9.39,0,2.35),1.37)
-		_tree(Vector3(s*10.54,0,7.5),1.04)
-		_tree(Vector3(s*10.49,0,12.65),1.23)
+		_tree(Vector3(edge+3.46*s,0,2.35),1.37)
+		_tree(Vector3(edge+1.25*s,0,8.13),1.04)
+		_tree(Vector3(edge+1.20*s,0,12.65),1.23)
 		_tree(Vector3(s*4.73,0,15.77),0.98)
 		zone("Hills", false)
 		oval(Vector3(s*12,-1.62,-15),Vector3(24,7.65,13.2),Color("#678253"))
@@ -570,9 +610,10 @@ func _details() -> void:
 	for s: float in SIDES:
 		var inward := Vector3(0,0,s*PI/2)
 		for z: float in [-5.0,-2.75,0.0,2.75,5.0]:
-			shade(Vector3(6.982*s,2.46,z),5.03,0.95,0.42,inward)
+			if s < 0 or z < 2.8:
+				shade(Vector3(6.982*s,2.46,z),5.03,0.95,0.42,inward)
 		shade(Vector3(6.985*s,2.64,0),0.29,10.87,0.31,inward)
-		shade(Vector3(6.985*s,0,0),1.71,10.88,0.46,inward)
+		shade(Vector3(6.985*s,0,-1.25 if s > 0 else 0.0),1.71,8.5 if s > 0 else 10.88,0.46,inward)
 		shade(Vector3(6.985*s,4.77,0),0.84,10.85,0.62,inward)
 		shade(Vector3(4.79*s,1.14,-5.478),5.24,4.58,0.67,FORWARD)
 		shade(Vector3(6.985*s,1.3,-4.75),4.3,2.65,0.54,inward)
@@ -610,7 +651,7 @@ func _details() -> void:
 	box(Vector3(3.964,1.822,5.464),Vector3(0.477,0.167,0.063),Color("#bc3029"))
 	lettering("EXTINTOR",Vector3(3.964,1.822,5.423),0.095,WHITE,PI)
 	rod(Vector3(3.964,1.351,5.286),Vector3(3.964,1.346,5.49),0.044,IRON)
-	var cart := Vector3(5.96,0,4.73)
+	var cart := Vector3(4.97,0,4.97)
 	barrier(cart+Vector3.UP*0.49,Vector3(1.29,0.98,0.71))
 	shadow(cart.x,cart.z,2.22,1.48)
 	for s: float in SIDES:

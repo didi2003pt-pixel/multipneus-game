@@ -30,11 +30,64 @@
             "options": ["MG16", "LT16"]
         }
     ],
+    "appointments": [
+        {
+            "name": "Inês Santos", "plate": "MP-01-RB", "budget": 16000,
+            "vehicle": "Ribatejo Compact", "kind": "compact",
+            "job": "tyres", "title": "Dois pneus traseiros",
+            "request": "Vou até ao Sorraia. Preciso de dois pneus novos atrás e trouxe o cartão do CAI.",
+            "size": "195/65 R15", "current": "Sorraia Eco · 2 mm",
+            "options": ["SE15", "LT15", "MG15"], "cai": true
+        },
+        {
+            "name": "Rui Carvalho", "plate": "MP-12-SV", "budget": 5000,
+            "vehicle": "Lezíria SUV", "kind": "suv",
+            "job": "alignment", "title": "Alinhamento da direção",
+            "request": "Desde que passei num buraco à saída de Coruche, o carro puxa à direita. Sou sócio do CAI.",
+            "size": "225/60 R17", "current": "Desgaste irregular",
+            "sku": "", "labour": 4400, "cai": true
+        },
+        {
+            "name": "Marta Lopes", "plate": "MP-23-JP", "budget": 4000,
+            "vehicle": "Montado 4×4", "kind": "jeep",
+            "job": "puncture", "title": "Reparação de furo",
+            "request": "Saí do caminho do montado com um prego no pneu traseiro esquerdo. Está a perder ar.",
+            "size": "265/70 R17", "current": "Perda de pressão",
+            "sku": "PF4", "labour": 3000, "cai": false
+        },
+        {
+            "name": "André Vale", "plate": "MP-34-CM", "budget": 46000,
+            "vehicle": "Sorraia Carga", "kind": "truck",
+            "job": "truck", "title": "Pneu de camião",
+            "request": "Tenho uma carga para o Monte da Barca. O pneu da frente, do lado direito, tem um corte no flanco.",
+            "size": "315/70 R22.5", "current": "Corte lateral",
+            "sku": "CM225", "labour": 5200, "cai": false
+        },
+        {
+            "name": "Carlos Neves", "plate": "MP-45-TR", "budget": 98000,
+            "vehicle": "Várzea 165", "kind": "tractor",
+            "job": "tractor", "title": "Pneu agrícola",
+            "request": "Preciso do trator na seara amanhã. A roda traseira direita ficou com o pneu rasgado.",
+            "size": "580/70 R38", "current": "Flanco rasgado",
+            "sku": "AG38", "labour": 11000, "cai": false
+        },
+        {
+            "name": "Sofia Melo", "plate": "MP-56-CP", "budget": 2500,
+            "vehicle": "Ribatejo Compact", "kind": "compact",
+            "job": "headlights", "title": "Focagem de faróis",
+            "request": "Tenho inspeção marcada e os médios estão a encandear. Posso usar o meu cartão do CAI?",
+            "size": "195/65 R15", "current": "Pneus em bom estado",
+            "sku": "", "labour": 2000, "cai": true
+        }
+    ],
     "products": {
         "SE15": {"name": "Sorraia Eco", "segment": "ECONÓMICO", "size": "195/65 R15", "unit_price": 5200, "unit_cost_cents": 3350, "on_hand": 4},
         "LT15": {"name": "Lezíria Touring", "segment": "INTERMÉDIO", "size": "195/65 R15", "unit_price": 6900, "unit_cost_cents": 4500, "on_hand": 4},
         "MG15": {"name": "Montado Grip", "segment": "PREMIUM", "size": "195/65 R15", "unit_price": 9400, "unit_cost_cents": 5800, "on_hand": 4},
         "MG16": {"name": "Montado Grip", "segment": "PREMIUM", "size": "205/55 R16", "unit_price": 11000, "unit_cost_cents": 6900, "on_hand": 0},
-        "LT16": {"name": "Lezíria Touring", "segment": "INTERMÉDIO", "size": "205/55 R16", "unit_price": 8300, "unit_cost_cents": 5600, "on_hand": 2}
+        "LT16": {"name": "Lezíria Touring", "segment": "INTERMÉDIO", "size": "205/55 R16", "unit_price": 8300, "unit_cost_cents": 5600, "on_hand": 2},
+        "PF4": {"name": "Kit de vulcanização", "unit_price": 0, "unit_cost_cents": 650, "on_hand": 6},
+        "CM225": {"name": "Sorraia Carga S", "size": "315/70 R22.5", "unit_price": 32000, "unit_cost_cents": 23500, "on_hand": 3},
+        "AG38": {"name": "Várzea Tração", "size": "580/70 R38", "unit_price": 76500, "unit_cost_cents": 58200, "on_hand": 2}
     }
 }
