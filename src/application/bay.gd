@@ -119,4 +119,3 @@ func settle(game: Game) -> void:
 	person.visible = game.stage not in ["receipt","day_end"]
 	person.position = COUNTER
 	person.rotation.y = 0
-

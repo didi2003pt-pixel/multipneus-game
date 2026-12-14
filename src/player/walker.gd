@@ -190,4 +190,3 @@ func _physics_process(delta: float) -> void:
 	if position.y < -2:
 		position = Vector3(0,0.03,4)
 		reset_input()
-

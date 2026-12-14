@@ -148,4 +148,3 @@ func results(final: bool) -> void:
 	Kit.stat(panel,"Saldo atual",game.money(result.balance))
 	var next := "Fechar o dia" if game.client_index == 2 else "Próximo cliente"
 	Kit.button(panel,"Continuar" if final else next,send("finish" if final else "next"),true,"arrow")
-

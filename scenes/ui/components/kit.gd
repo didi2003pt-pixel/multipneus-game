@@ -139,4 +139,3 @@ static func replacement(parent: Control) -> void:
 	for child in parent.get_children():
 		parent.remove_child(child)
 		child.queue_free()
-

@@ -125,4 +125,3 @@ func settings(prefs: Prefs) -> void:
 			toggle.text = "Sim" if prefs.values[key] else "Não"
 			adjusted.emit())
 	Kit.button(panel,"Guardar definições",send("apply"),true,"check")
-

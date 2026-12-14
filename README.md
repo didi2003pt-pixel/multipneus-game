@@ -35,4 +35,3 @@ O último comando usa um perfil temporário em Linux. A instalação de desenvol
 O GitHub Actions valida cada alteração. A criação de uma etiqueta `v*` gera a versão Android e o ZIP com o projeto e Windows. Sem os segredos de assinatura indicados no [guia técnico](docs/01_GDD_TECNICO.md), a compilação usa uma chave temporária. Uma versão assinada com uma chave diferente requer desinstalação da anterior, com perda dos dados locais.
 
 [Notas da versão](CHANGELOG.md) · [Decisões](docs/DECISIONS.md) · [Créditos de áudio](assets/audio/CREDITS.md) · [Licença da família Barlow](assets/ui/BarlowLicense.txt)
-

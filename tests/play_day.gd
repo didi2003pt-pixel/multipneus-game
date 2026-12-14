@@ -134,4 +134,3 @@ func run() -> void:
 	require(app.mode == "day_end","Day end not saved")
 	print("PASS: ",operations," operations, 3 payments, 2 resumes")
 	quit()
-

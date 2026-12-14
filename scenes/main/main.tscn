@@ -42,4 +42,3 @@ theme = ExtResource("5")
 
 [node name="Audio" type="Node" parent="."]
 script = ExtResource("4")
-

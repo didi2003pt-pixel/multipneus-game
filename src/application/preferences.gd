@@ -27,4 +27,3 @@ func apply(player: CharacterBody3D, audio: Node) -> void:
 		if mode != DisplayServer.window_get_mode():
 			DisplayServer.window_set_mode(mode)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED)
-

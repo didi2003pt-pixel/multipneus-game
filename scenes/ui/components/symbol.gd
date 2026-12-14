@@ -49,4 +49,3 @@ func _draw() -> void:
 			draw_line(Vector2(12,12), Vector2(12,12)+Vector2.UP.rotated(i*TAU/5)*6, ink, 1.5, true)
 	elif kind == "person":
 		draw_circle(Vector2(12,7), 4, ink, false, 2.1, true)
-

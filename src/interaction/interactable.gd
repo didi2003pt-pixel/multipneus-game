@@ -36,4 +36,3 @@ func interact(context: Array) -> void:
 
 func get_blocked_reason() -> String:
 	return reason
-

@@ -116,4 +116,3 @@ func _draw() -> void:
 		var dir := Vector2.UP.rotated(i * PI/2)
 		draw_line(origin+dir*62,origin+dir*73,Color("ffffff8a"),3,true)
 	draw_circle(origin + player.stick * 58,37,Color("ecf2f89b"),true,-1,true)
-

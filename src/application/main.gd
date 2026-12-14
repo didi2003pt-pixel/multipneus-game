@@ -385,4 +385,3 @@ func _process(delta: float) -> void:
 		_update_guide()
 	if fps.visible:
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
-
