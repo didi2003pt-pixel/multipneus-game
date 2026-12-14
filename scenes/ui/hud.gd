@@ -44,6 +44,8 @@ func configure(session: Game, actor: Walker, goals: Array, on_touch: bool) -> vo
 	var header := "OBJETIVO"
 	if game.client_index == 0:
 		header = "TUTORIAL    %02d / 13" % game.tutorial
+	elif game.stage == "work" and game.order.has("service_step"):
+		header = "%s    %d / %d" % [game.order.name.to_upper(),game.service_step+1,game.service_steps().size()]
 	elif game.stage == "work":
 		header = "RODAS CONCLUÍDAS    %d / 2" % game.wheels.count(5)
 	objective_title = Kit.label(info,header,17,Kit.ACCENT,Brand.BOLD)
@@ -52,7 +54,7 @@ func configure(session: Game, actor: Walker, goals: Array, on_touch: bool) -> vo
 		var glyph := "wheel"
 		if target.id == "desk":
 			glyph = "person"
-		elif target.id == "computer":
+		elif target.id in ["computer","alignment"]:
 			glyph = "pc"
 		var marker := Kit.button(self,"",action.emit.bind(target.id),true,glyph,66,64)
 		var style := Kit.box(Kit.ACCENT,34,Color("ffffffb0"))
@@ -61,7 +63,7 @@ func configure(session: Game, actor: Walker, goals: Array, on_touch: bool) -> vo
 			marker.add_theme_stylebox_override(state,style)
 		marker.size = Vector2(66,64)
 		markers[target.id] = marker
-	primary = Kit.button(self,"",func() -> void: action.emit(current),true,"compass",320,78)
+	primary = Kit.button(self,"Ir até à estação",func() -> void: action.emit(current),true,"compass",320,78)
 	Kit.place(primary,Vector2.ONE,Vector2(-367,-118),Vector2(320,78))
 	if not touch_mode:
 		var hints := Kit.card(self,Color("10161ece"),12)

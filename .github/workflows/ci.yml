@@ -27,8 +27,11 @@ jobs:
           godot --headless --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           godot --headless -s tests/run_tests.gd 2>&1 | tee "$RUNNER_TEMP/tests.log"
           XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 -s tests/play_day.gd 2>&1 | tee "$RUNNER_TEMP/day.log"
+          XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 -s tests/play_shift.gd 2>&1 | tee "$RUNNER_TEMP/shift.log"
+          grep -q '^PASS: 30 operations' "$RUNNER_TEMP/day.log"
+          grep -q '^PASS: 6 appointments' "$RUNNER_TEMP/shift.log"
           grep -Fx 'run/main_scene="res://scenes/main/main.tscn"' project.godot
           godot --headless --quit-after 10 2>&1 | tee "$RUNNER_TEMP/start.log"
-          if grep -E '(SCRIPT )?ERROR:' "$RUNNER_TEMP"/{import,tests,day,start}.log; then
+          if grep -E '(SCRIPT )?ERROR:' "$RUNNER_TEMP"/{import,tests,day,shift,start}.log; then
             exit 1
           fi

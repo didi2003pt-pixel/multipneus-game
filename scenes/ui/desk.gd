@@ -37,20 +37,28 @@ func reception() -> void:
 	var client := game.client()
 	var message := Kit.label(Kit.card(panel),"“%s”" % client.request,26)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Kit.stat(panel,"Pneus atuais",client.current)
-	Kit.stat(panel,"Medida",client.size)
+	if client.get("job","tyres") == "headlights":
+		Kit.stat(panel,"Serviço",client.title)
+	else:
+		Kit.stat(panel,"Pneus atuais",client.current)
+		Kit.stat(panel,"Medida",client.size)
 	Kit.stat(panel,"Orçamento disponível",game.money(client.budget),Kit.SUCCESS)
 	var actions := Kit.row(panel)
 	Kit.button(actions,"Voltar",send("close"),false,"back",175)
 	Kit.grow(Kit.button(actions,"Criar orçamento",send("talk"),true,"notes"))
 
 func quotes(error: String = "") -> void:
+	if game.client().get("job","tyres") != "tyres":
+		_service_quote()
+		return
 	game.mark_tutorial(4)
 	var panel := Kit.dialog(self,"ORÇAMENTO",1120)
 	var info := Kit.row(panel)
 	Kit.label(info,game.client().name + "   /   Eixo traseiro",24)
 	Kit.space(info)
 	Kit.label(info,"Limite  " + game.money(game.client().budget),24,Kit.SUCCESS,Brand.BOLD)
+	if game.client().get("cai",false):
+		Kit.label(panel,"Cartão CAI    ·    Preços com 30% de desconto nos pneus e 25% na montagem",20,Kit.SUCCESS)
 	var products := Kit.row(panel)
 	for item: Dictionary in game.quotes():
 		var sku: String = item.sku
@@ -75,6 +83,26 @@ func quotes(error: String = "") -> void:
 	submit = Kit.button(actions,"Apresentar orçamento",func() -> void: requested.emit("propose",selected),true,"arrow")
 	Kit.grow(submit)
 	submit.disabled = true
+
+func _service_quote() -> void:
+	var client := game.client()
+	var panel := Kit.dialog(self,"ORÇAMENTO",875)
+	_client_line(panel)
+	var ticket := Kit.column(Kit.card(panel))
+	Kit.heading(ticket,client.title.to_upper(),35)
+	if client.qty > 0:
+		var price := game.money(client.unit_price) if client.unit_price else "Incluído"
+		Kit.stat(ticket,client.product,price)
+		Kit.stat(ticket,"Disponível em armazém","%d un." % client.available)
+	Kit.stat(ticket,"Mão de obra",game.money(client.mounting))
+	if client.cai:
+		Kit.label(ticket,"Cartão CAI   ·   Desconto de 25% já aplicado",21,Kit.SUCCESS)
+		Kit.stat(ticket,"Poupança",game.money(client.discount),Kit.SUCCESS)
+	Kit.stat(panel,"Orçamento disponível",game.money(client.budget))
+	Kit.stat(panel,"Total a cobrar",game.money(client.total),Kit.ACCENT)
+	var actions := Kit.row(panel)
+	Kit.button(actions,"Voltar",send("close"),false,"back",175)
+	Kit.grow(Kit.button(actions,"Apresentar orçamento",send("propose","service"),true,"arrow"))
 
 func _select(sku: String) -> void:
 	game.mark_tutorial(5)
@@ -109,6 +137,30 @@ func computer() -> void:
 func work_order(collect: bool = false) -> void:
 	var panel := Kit.dialog(self,"ORDEM DE TRABALHO  #" + game.order.id,890)
 	_client_line(panel)
+	if game.order.has("service_step"):
+		Kit.label(panel,"%s   ·   %s" % [game.order.name,game.money(game.order.total)],25,Kit.MUTED)
+		var list := Kit.column(Kit.card(panel),12)
+		var steps := game.service_steps()
+		for index in steps.size():
+			_task(list,steps[index],index < game.service_step,index == game.service_step)
+		if game.stage == "ready":
+			Kit.label(panel,"Controlo de qualidade concluído.",22,Kit.SUCCESS)
+	else:
+		_tyre_tasks(panel)
+	if collect:
+		var buttons := Kit.row(panel)
+		Kit.button(buttons,"Voltar",send("close"),false,"back",175)
+		Kit.grow(Kit.button(buttons,"Finalizar serviço   ·   " + game.money(game.order.total),send("pay"),true,"check"))
+	else:
+		Kit.button(panel,"Voltar à oficina",send("close"),true,"back")
+
+func _task(parent: Control, description: String, done: bool, active: bool) -> void:
+	var color := Kit.SUCCESS if done else (Kit.ACCENT if active else Kit.MUTED)
+	var strip := Kit.row(parent)
+	Kit.symbol(strip,"check" if done else ("arrow" if active else "wheel"),color,21)
+	Kit.label(strip,description,22,color)
+
+func _tyre_tasks(panel: Control) -> void:
 	Kit.label(panel,"2 × %s    ·    %s    ·    %s" % [game.order.name,game.order.size,game.money(game.order.total)],24,Kit.MUTED)
 	var columns := Kit.row(panel)
 	for i in 2:
@@ -119,32 +171,28 @@ func work_order(collect: bool = false) -> void:
 		for index in STEPS.size():
 			var done: bool = game.wheels[i] > index
 			var active: bool = game.wheels[i] == index and game.active_wheel() in [-1,i]
-			var color := Kit.SUCCESS if done else (Kit.ACCENT if active else Kit.MUTED)
-			var strip := Kit.row(list)
-			Kit.symbol(strip,"check" if done else ("arrow" if active else "wheel"),color,21)
-			Kit.label(strip,STEPS[index],22,color)
+			_task(list,STEPS[index],done,active)
 	if game.stage == "ready":
 		Kit.label(panel,"Controlo de qualidade concluído. Duas rodas equilibradas.",22,Kit.SUCCESS)
-	if collect:
-		var buttons := Kit.row(panel)
-		Kit.button(buttons,"Voltar",send("close"),false,"back",175)
-		Kit.grow(Kit.button(buttons,"Finalizar serviço   ·   " + game.money(game.order.total),send("pay"),true,"check"))
-	else:
-		Kit.button(panel,"Voltar à oficina",send("close"),true,"back")
 
 func results(final: bool) -> void:
 	var result := game.summary() if final else game.receipt
 	var panel := Kit.dialog(self,"DIA CONCLUÍDO" if final else "PAGAMENTO RECEBIDO",760)
 	if final:
 		Kit.stat(panel,"Serviços realizados",str(result.services))
-		Kit.stat(panel,"Clientes satisfeitos","%d / 3" % result.satisfied)
+		Kit.stat(panel,"Clientes satisfeitos","%d / %d" % [result.satisfied,game.client_states.size()])
 	else:
 		Kit.label(panel,"#%s    ·    %s    ·    %s" % [game.order.id,game.client().name,game.client().plate],22,Kit.MUTED)
 	Kit.stat(panel,"Receita",game.money(result.revenue))
-	Kit.stat(panel,"Custo dos pneus",game.money(result.cost))
+	Kit.stat(panel,"Custo de materiais",game.money(result.cost))
+	if not final and game.order.get("discount",0) > 0:
+		Kit.stat(panel,"Desconto CAI aplicado",game.money(game.order.discount),Kit.SUCCESS)
 	Kit.stat(panel,"Lucro" if final else "Margem",game.money(result.profit),Kit.SUCCESS)
 	Kit.stat(panel,"Reputação",str(result.reputation) if final else "+%d" % result.reputation,Kit.ACCENT)
 	Kit.line(panel)
 	Kit.stat(panel,"Saldo atual",game.money(result.balance))
-	var next := "Fechar o dia" if game.client_index == 2 else "Próximo cliente"
+	var last: bool = game.summary().services == game.client_states.size() if game.extended else game.client_index == 2
+	var next := "Agenda da oficina" if game.extended else "Próximo cliente"
+	if last:
+		next = "Fechar o dia"
 	Kit.button(panel,"Continuar" if final else next,send("finish" if final else "next"),true,"arrow")

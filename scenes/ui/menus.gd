@@ -6,6 +6,7 @@ const Prefs := preload("res://src/application/preferences.gd")
 
 signal command(id: String)
 signal adjusted
+var vehicle_label: Label
 
 func _ready() -> void:
 	Kit.full(self)
@@ -35,19 +36,31 @@ func home(can_resume: bool) -> void:
 		slash.color = Color(Kit.ACCENT,1-i*0.24)
 		slash.position = Vector2(descriptor.get_minimum_size().x + 29 + i*19,108)
 		area.add_child(slash)
-	var options := Kit.column(area,10)
-	options.position = Vector2(0,211)
+	var address := Kit.label(area,"AZERVADINHA    /    CORUCHE",18,Kit.MUTED,Brand.BOLD)
+	address.position = Vector2(1,159)
+	var options := Kit.column(area,9)
+	options.position = Vector2(0,208)
 	options.size.x = 354
-	var resume := Kit.button(options,"Continuar",send("continue"),can_resume,"play",354,67)
+	var resume := Kit.button(options,"Continuar",send("continue"),can_resume,"play",354,62)
 	resume.disabled = not can_resume
 	if resume.disabled:
 		resume.get_child(0).modulate.a = 0.45
-	Kit.button(options,"Novo jogo",send("new"),not can_resume,"plus",354,67)
-	Kit.button(options,"Definições",send("settings"),false,"tune",354,62)
-	Kit.button(options,"Créditos",send("credits"),false,"info",354,62)
-	Kit.button(options,"Sair",send("quit"),false,"exit",354,62)
+	Kit.button(options,"Novo jogo",send("new"),not can_resume,"plus",354,62)
+	Kit.button(options,"Turno clássico",send("classic"),false,"wheel",354,58)
+	Kit.button(options,"Definições",send("settings"),false,"tune",354,58)
+	var secondary := Kit.row(options,10)
+	Kit.button(secondary,"Créditos",send("credits"),false,"info",184,56)
+	Kit.grow(Kit.button(secondary,"Sair",send("quit"),false,"exit",160,56))
 	var footer := Kit.label(area,Brand.TAGLINE,20,Kit.MUTED)
-	footer.position = Vector2(1,582)
+	footer.position = Vector2(1,563)
+	var controls := Kit.row(self,8)
+	Kit.place(controls,Vector2.ONE,Vector2(-454,-103),Vector2(395,60))
+	Kit.button(controls,"",send("prev_vehicle"),false,"back",66,60)
+	var caption := Kit.card(controls,Color("111820e5"),5)
+	Kit.grow(caption)
+	vehicle_label = Kit.heading(caption,"",28)
+	vehicle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Kit.button(controls,"",send("next_vehicle"),false,"arrow",66,60)
 
 func pause() -> void:
 	var options := Kit.dialog(self,"PAUSA",510)
@@ -67,7 +80,7 @@ func confirm_new() -> void:
 func credits() -> void:
 	var panel := Kit.dialog(self,"CRÉDITOS",680)
 	Kit.heading(panel,Brand.NAME + " SIMULATOR",36,Kit.ACCENT)
-	Kit.label(panel,"%s  ·  0.2.0" % Brand.TAGLINE,23)
+	Kit.label(panel,"%s  ·  0.3.0" % Brand.TAGLINE,23)
 	Kit.label(panel,"Motor  ·  Godot Engine 4.7.2\nTipografia  ·  Barlow, de Jeremy Tribby (OFL)\nModelação 3D e áudio  ·  Geração procedural",22,Kit.MUTED)
 	Kit.button(panel,"Licenças",send("licenses"),false,"info")
 	Kit.button(panel,"Voltar",send("back"),true,"back")

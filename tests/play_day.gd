@@ -44,19 +44,22 @@ func choose(title: String, index: int = 0) -> void:
 	require(false,"Missing " + title)
 	await settle()
 
-func approach() -> void:
+func approach(pickup: bool = false) -> void:
 	require(app.mode == "play","Expected walk mode")
 	var station: String = app.current
 	await tap(app.hud.primary)
-	for frame in 420:
+	for frame in 640:
 		if app.player.walking_to == "":
 			break
 		await physics_frame
 	await settle()
-	if app.mode == "play":
+	if app.mode == "play" and app.current == station:
 		require(app._near(app.bay.stations[station]),"Could not reach " + station)
 		await tap(app.hud.primary)
-	require(app.mode != "play","Station failed: " + station)
+	if pickup:
+		require(app.current == "heavy_wheel" and app.game.service_step == 1,"Missing trolley")
+	else:
+		require(app.mode != "play","Station failed: " + station)
 
 func key_e(pressed: bool) -> void:
 	var event := InputEventKey.new()
@@ -93,7 +96,7 @@ func run() -> void:
 		quit(1)
 		return
 	await settle()
-	await choose("Novo jogo")
+	await choose("Turno clássico")
 	require(app.mode == "intro","New game")
 	await choose("Saltar")
 	for client in 3:

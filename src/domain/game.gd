@@ -4,6 +4,7 @@ const Economy = preload("res://src/domain/economy.gd")
 const Inventory = preload("res://src/domain/inventory.gd")
 const Result = preload("res://src/domain/result.gd")
 const SaveSystem = preload("res://src/domain/save_system.gd")
+const Services = preload("res://src/domain/services.gd")
 const WorkOrder = preload("res://src/domain/work_order.gd")
 const Step = WorkOrder.Step
 const OPENING_BALANCE = 250000
@@ -28,6 +29,10 @@ var receipt: Dictionary = {}
 var history: Array = []
 var inventory: Inventory
 var ledger := Economy.new()
+var extended := false
+var service_step: int:
+	get:
+		return order.get("service_step", 0)
 
 var _catalog: Dictionary
 var _storage: SaveSystem
@@ -55,7 +60,67 @@ func money(cents: int) -> String:
 	return Economy.format_eur(cents)
 
 
+func start_shift() -> Dictionary:
+	if extended or stage != "reception" or client_index != 0:
+		return Result.failure("IN_PROGRESS", "Já tens um turno em curso.")
+	extended = true
+	stage = "board"
+	minutes = Services.OPENING_TIME
+	ledger = Economy.new()
+	ledger.post(Economy.ADJUSTMENT, OPENING_BALANCE, "", "opening", minutes)
+	client_states.resize(_catalog.appointments.size())
+	client_states.fill("ARRIVING")
+	return Result.success()
+
+
+func vehicle_preview(index: int) -> Dictionary:
+	return _catalog.appointments[index].duplicate(true)
+
+
+func jobs() -> Array:
+	var board := []
+	if extended:
+		for index: int in _catalog.appointments.size():
+			board.append(_appointment(index))
+	return board
+
+
+func choose(index: int) -> Dictionary:
+	if not extended or stage != "board":
+		return Result.failure("BUSY", "Termina o serviço em curso.")
+	if index < 0 or index >= client_states.size():
+		return Result.failure("INVALID_JOB", "Escolhe uma marcação válida.")
+	if client_states[index] != "ARRIVING":
+		return Result.failure("ALREADY_DONE", "Esta marcação já foi atendida.")
+	client_index = index
+	client_states[index] = "WAITING"
+	stage = "reception"
+	return Result.success("O cliente está na receção.")
+
+
+func _appointment(index: int) -> Dictionary:
+	var details: Dictionary = _catalog.appointments[index].duplicate(true)
+	var id := "%04d" % (index + 1)
+	var offer: Dictionary = _offers(index)[0]
+	# Show the approved price even when a more expensive tyre was selected.
+	if order.get("id") == id:
+		offer = order
+	else:
+		for completed: Dictionary in history:
+			if completed.order.id == id:
+				offer = completed.order
+				break
+	for field: String in ["sku", "product", "qty", "unit_price", "mounting", "discount", "cost", "total"]:
+		details[field] = offer[field]
+	details.available = inventory.available(details.sku)
+	details.state = client_states[index]
+	details.done = details.state == "LEAVING"
+	return details
+
+
 func client() -> Dictionary:
+	if extended:
+		return _appointment(client_index)
 	var details: Dictionary = _catalog.clients[client_index].duplicate(true)
 	details.vehicle = _catalog.vehicle
 	details.state = client_states[client_index]
@@ -63,15 +128,26 @@ func client() -> Dictionary:
 
 
 func quotes() -> Array:
+	return _offers(client_index)
+
+
+func _offers(index: int) -> Array:
 	var options: Array = []
 	var mounting: int = _catalog.mounting_per_tyre * 2
 	if _declined:
 		mounting -= 500
-	var customer: Dictionary = client()
+	var customer: Dictionary = _catalog.appointments[index] if extended else _catalog.clients[index]
+	if extended and customer.job != "tyres":
+		var sku: String = customer.sku
+		var product: Dictionary = _catalog.products.get(sku, {})
+		return [Services.quote(customer, sku, product, mounting, inventory.available(sku))]
 	for sku: String in customer.options:
 		var product: Dictionary = _catalog.products[sku]
 		if product.size == customer.size:
-			options.append(WorkOrder.quote(sku, product, mounting, inventory.available(sku)))
+			if extended:
+				options.append(Services.quote(customer, sku, product, mounting, inventory.available(sku)))
+			else:
+				options.append(WorkOrder.quote(sku, product, mounting, inventory.available(sku)))
 	return options
 
 
@@ -86,10 +162,12 @@ func talk() -> Dictionary:
 	minutes += 2
 	client_states[client_index] = "TALKING"
 	mark_tutorial(3)
-	if client_index == 2:
+	if not extended and client_index == 2:
 		stage = "computer"
 		return Result.success("Sem stock. Consulta as opções no computador.")
 	stage = "quote"
+	if extended and _catalog.appointments[client_index].job != "tyres":
+		return Result.success("Apresenta o orçamento ao cliente.")
 	return Result.success("Escolhe dois pneus para o eixo traseiro.")
 
 
@@ -97,7 +175,10 @@ func propose(sku: String) -> Dictionary:
 	if stage != "quote":
 		return Result.failure("NOT_QUOTING", objective())
 	for offer: Dictionary in quotes():
-		if offer.sku != sku:
+		if offer.has("service_step"):
+			if sku != "service":
+				return Result.failure("WRONG_SERVICE", "Confirma o serviço pedido.")
+		elif offer.sku != sku:
 			continue
 		if offer.total > client().budget:
 			if not _declined:
@@ -137,10 +218,11 @@ func _accept(offer: Dictionary, buy: bool = false) -> Dictionary:
 		var delivery: Dictionary = inventory.receive(sku, offer.qty, _catalog.products[sku].unit_cost_cents)
 		if not delivery.ok:
 			return delivery
-	var reservation: Dictionary = inventory.reserve(id, sku, offer.qty)
-	if not reservation.ok:
-		inventory.from_dict(previous)
-		return reservation
+	if offer.qty > 0:
+		var reservation: Dictionary = inventory.reserve(id, sku, offer.qty)
+		if not reservation.ok:
+			inventory.from_dict(previous)
+			return reservation
 	if buy:
 		var charge: Dictionary = ledger.post(Economy.PURCHASE, -offer.cost, id, "purchase:" + id, minutes)
 		if not charge.ok:
@@ -157,6 +239,8 @@ func _accept(offer: Dictionary, buy: bool = false) -> Dictionary:
 	mark_tutorial(6)
 	if buy:
 		return Result.success("Pneus entregues às %s. Reputação −2." % clock())
+	if order.has("service_step"):
+		return Result.success("Orçamento aceite · " + order.name)
 	return Result.success("Orçamento aceite · 2 pneus reservados.")
 
 
@@ -168,7 +252,7 @@ func active_wheel() -> int:
 
 
 func advance(wheel: int, expected_step: int) -> Dictionary:
-	if stage != "work" or wheel not in [0, 1]:
+	if stage != "work" or wheel not in [0, 1] or order.has("service_step"):
 		return Result.failure("NO_WORK", objective())
 	if wheels[wheel] == Step.REFITTED:
 		return Result.failure("ALREADY_DONE", "Esta roda já está pronta.")
@@ -187,10 +271,7 @@ func advance(wheel: int, expected_step: int) -> Dictionary:
 		if not _passes_inspection():
 			wheels[wheel] -= 1
 			return Result.failure("QUALITY", "Confirma os pneus, a equilibragem e a montagem.")
-		stage = "ready"
-		order.status = "READY"
-		client_states[client_index] = "PAYING"
-		mark_tutorial(12)
+		_ready_for_payment()
 	else:
 		mark_tutorial(mini(11, 8 + expected_step))
 	minutes += WORK_MINUTES[expected_step]
@@ -198,6 +279,13 @@ func advance(wheel: int, expected_step: int) -> Dictionary:
 
 
 func _mount(wheel: int) -> Dictionary:
+	var result := _consume(Economy.TYRE, "tyre:%s:%d" % [order.id, wheel])
+	if result.ok:
+		order.tyres[wheel] = order.sku
+	return result
+
+
+func _consume(kind: String, key: String) -> Dictionary:
 	var previous: Dictionary = inventory.to_dict()
 	var fitting: Dictionary = inventory.consume(order.id, order.sku, 1)
 	if not fitting.ok:
@@ -205,16 +293,54 @@ func _mount(wheel: int) -> Dictionary:
 	# Existing stock is on consignment. A special delivery was paid on order.
 	if not ledger.contains("purchase:" + order.id):
 		var cost: int = inventory.items[order.sku].unit_cost_cents
-		var key: String = "tyre:%s:%d" % [order.id, wheel]
-		var charge: Dictionary = ledger.post(Economy.TYRE, -cost, order.id, key, minutes)
+		var charge: Dictionary = ledger.post(kind, -cost, order.id, key, minutes)
 		if not charge.ok:
 			inventory.from_dict(previous)
 			return charge
-	order.tyres[wheel] = order.sku
 	return fitting
 
 
+func service_steps() -> Array:
+	var steps := []
+	if extended:
+		var job: String = _catalog.appointments[client_index].job
+		for task: Dictionary in Services.TASKS.get(job, []):
+			steps.append(task.goal)
+	return steps
+
+
+func perform(expected_step: int) -> Dictionary:
+	if stage != "work" or not order.has("service_step") or service_step != expected_step:
+		return Result.failure("WRONG_STEP", objective())
+	var tasks: Array = Services.TASKS[order.job]
+	var task: Dictionary = tasks[service_step]
+	if task.get("consume", false):
+		var kind: String = Economy.MATERIAL if order.job == "puncture" else Economy.TYRE
+		var result := _consume(kind, "material:%s:%s" % [order.id, order.sku])
+		if not result.ok:
+			return result
+	order.service_step += 1
+	if service_step == tasks.size():
+		if not _passes_inspection():
+			order.service_step -= 1
+			return Result.failure("QUALITY", "Confirma o material e o serviço executado.")
+		_ready_for_payment()
+	minutes += task.minutes
+	return Result.success(task.result)
+
+
+func _ready_for_payment() -> void:
+	stage = "ready"
+	order.status = "READY"
+	client_states[client_index] = "PAYING"
+	mark_tutorial(12)
+
+
 func _passes_inspection() -> bool:
+	if order.has("service_step"):
+		var booking: Dictionary = _catalog.appointments[client_index]
+		return (order.job == booking.job and service_step == Services.TASKS[order.job].size()
+			and order.sku == booking.sku and inventory.consumed(order.id, order.sku) == order.qty)
 	return WorkOrder.passes_inspection(order, inventory.consumed(order.id, order.sku))
 
 
@@ -222,7 +348,7 @@ func pay() -> Dictionary:
 	if stage == "receipt":
 		return Result.failure("ALREADY_PAID", "O serviço já está pago.")
 	if stage != "ready" or not _passes_inspection():
-		return Result.failure("NOT_READY", "Termina a montagem e a equilibragem das duas rodas.")
+		return Result.failure("NOT_READY", "Conclui a ordem de trabalho antes de cobrar.")
 	var payment: Dictionary = ledger.pay(order.id, order.total, minutes)
 	if not payment.ok:
 		return payment
@@ -244,17 +370,23 @@ func pay() -> Dictionary:
 func next_client() -> Dictionary:
 	if stage != "receipt":
 		return Result.failure("UNPAID", objective())
-	if client_index == _catalog.clients.size() - 1:
+	if not extended and client_index == _catalog.clients.size() - 1:
 		stage = "day_end"
 		return Result.success("Dia concluído.")
 	history.append({"order": order, "receipt": receipt})
-	client_index += 1
-	client_states[client_index] = "WAITING"
 	order = {}
 	receipt = {}
 	wheels = [Step.INSTALLED, Step.INSTALLED]
 	_declined = false
+	if extended and history.size() == client_states.size():
+		stage = "day_end"
+		return Result.success("Dia concluído.")
 	minutes += 3
+	if extended:
+		stage = "board"
+		return Result.success("Escolhe a próxima marcação.")
+	client_index += 1
+	client_states[client_index] = "WAITING"
 	stage = "reception"
 	return Result.success("Chegou um novo cliente.")
 
@@ -271,7 +403,7 @@ func summary() -> Dictionary:
 		if entry.tipo == Economy.PAYMENT:
 			services += 1
 			revenue += entry.valor_cents
-		elif entry.tipo in [Economy.PURCHASE, Economy.TYRE]:
+		elif entry.tipo in [Economy.PURCHASE, Economy.TYRE, Economy.MATERIAL]:
 			cost -= entry.valor_cents
 	return {
 		"services": services, "satisfied": satisfied,
@@ -282,6 +414,8 @@ func summary() -> Dictionary:
 
 func objective() -> String:
 	match stage:
+		"board":
+			return "Escolhe uma marcação."
 		"reception":
 			return "Fala com o cliente ao balcão."
 		"quote":
@@ -289,6 +423,8 @@ func objective() -> String:
 		"computer":
 			return "Consulta o stock no computador."
 		"work":
+			if order.has("service_step"):
+				return Services.TASKS[order.job][service_step].goal
 			var wheel: int = active_wheel()
 			if wheel == -1:
 				if wheels.has(Step.REFITTED):
@@ -312,7 +448,7 @@ func objective() -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"day": 1, "minutes": minutes, "stage": stage, "tutorial": tutorial,
+		"day": 1, "minutes": minutes, "stage": stage, "tutorial": tutorial, "extended": extended,
 		"client_index": client_index, "client_states": client_states.duplicate(),
 		"reputation": reputation, "declined": _declined, "history": history.duplicate(true),
 		"order": order.duplicate(true), "receipt": receipt.duplicate(true),
@@ -321,6 +457,7 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary) -> void:
+	extended = data.get("extended", false)
 	minutes = data.minutes
 	stage = data.stage
 	tutorial = data.tutorial

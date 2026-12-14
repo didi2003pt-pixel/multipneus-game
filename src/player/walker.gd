@@ -95,9 +95,9 @@ func in_sight(distance: float) -> Area3D:
 func _grid_cell(point: Vector3) -> Vector2i:
 	return Vector2i(roundi(point.x / CELL),roundi(point.z / CELL))
 
-# The workshop is static. Sample walkable space once, with enough room for the shoulders.
+# Resample after changing vehicles or moving the trolley. Allow shoulder clearance.
 func prepare_route() -> void:
-	route.region = Rect2i(-23,-14,47,45)
+	route.region = Rect2i(-23,-14,69,45)
 	route.cell_size = Vector2.ONE * CELL
 	route.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	route.update()

@@ -6,6 +6,7 @@ const DURATIONS := {
 	"click": 0.075, "confirm": 0.33, "error": 0.24, "payment": 0.65,
 	"step": 0.24, "door": 0.71, "impact": 0.4, "clunk": 0.29,
 	"air": 0.53, "weight": 0.24, "changer": 3.0, "balancer": 3.0,
+	"hydraulic": 3.0, "rollers": 1.35, "tester": 0.61, "rubber": 0.74,
 	"room": 2.0, "compressor": 2.3,
 }
 var _samples: Dictionary = {}
@@ -118,6 +119,24 @@ func _synthesise(id: String, duration: float) -> AudioStreamWAV:
 				else:
 					sample += 0.032 * sin(phase * 6.0)
 				sample *= sqrt(speed)
+			"hydraulic":
+				var load_factor := sin(PI * t / duration)
+				phase += TAU * (56.0 - 11.0 * load_factor + 1.6 * low) / RATE
+				var valve := exp(-18.0 * absf(t - 0.36)) + exp(-13.0 * absf(t - 2.57))
+				sample = 0.066 * sin(phase) + 0.034 * sin(phase * 2.0) + 0.018 * sin(phase * 9.0)
+				sample += mid * 0.083 + low * 0.29 + high * valve * 0.22
+				sample *= smoothstep(0.0,0.12,t) * (1.0 - smoothstep(2.55,duration,t))
+			"rollers":
+				var travel := 0.5 - 0.5 * cos(PI * t / duration)
+				var bump := exp(-20.0 * fmod(travel * 8.0,1.0))
+				sample = (low * 0.38 + mid * 0.05 + bump * (mid * 0.42 + 0.12 * sin(TAU*170*t)))
+				sample *= sin(PI * t / duration)
+			"rubber":
+				sample = (mid * 0.19 + low * 0.27) * absf(sin(PI * 3.0 * t / duration))
+			"tester":
+				var tick := fmod(t,0.21)
+				sample = sin(TAU * t * 1240.0) * 0.072 * exp(-28.0 * tick)
+				sample += mid * 0.12 * exp(-42.0 * t)
 			"air":
 				sample = (0.23 * high + 0.27 * mid) * (1.0 - smoothstep(0.06, duration, t))
 			"step":

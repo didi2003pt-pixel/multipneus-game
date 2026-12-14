@@ -1,17 +1,19 @@
 extends Node3D
 
 # Measurements are in centimetres. Each moving part uses one vertex-coloured mesh.
-const SKIN := [Color("d89b74"), Color("c5845e"), Color("955641")]
-const HAIR := [Color("48241c"), Color("524943"), Color("241921")]
-const IRIS := [Color("416f61"), Color("523123"), Color("553021")]
-const COAT := [Color("167578"), Color("98431f"), Color("7c2438")]
-const PANTS := [Color("263752"), Color("72614f"), Color("282635")]
-const SHIRT := [Color("f9e9cf"), Color("283541"), Color("f5d9bb")]
-const SHOES := [Color("e9e2d4"), Color("583d2b"), Color("322030")]
+const SKIN := [Color("d89b74"), Color("c5845e"), Color("955641"), Color("ac6b48"), Color("deb085"), Color("c07d5a")]
+const HAIR := [Color("48241c"), Color("524943"), Color("241921"), Color("2a1c17"), Color("b1aa9e"), Color("1e141a")]
+const IRIS := [Color("416f61"), Color("523123"), Color("553021"), Color("38251f"), Color("535d6b"), Color("59411c")]
+const COAT := [Color("167578"), Color("98431f"), Color("7c2438"), Color("366c98"), Color("3d603c"), Color("ad4b2b")]
+const PANTS := [Color("263752"), Color("72614f"), Color("282635"), Color("232937"), Color("58483b"), Color("283e59")]
+const SHIRT := [Color("f9e9cf"), Color("283541"), Color("f5d9bb"), Color("ecedda"), Color("efe1be"), Color("efe4cf")]
+const SHOES := [Color("e9e2d4"), Color("583d2b"), Color("322030"), Color("804621"), Color("3c2b21"), Color("513b2c")]
 const GOLD := Color("f6c575")
 const DARK := Color("1b171e")
-const SCALE_FACTOR := [0.0097, 0.01025, 0.00987]
+const SCALE_FACTOR := [0.0097, 0.01025, 0.00987, 0.0105, 0.0099, 0.0096]
 
+const PROFILES := [0, 1, 2, 1, 1, 0]
+var _customer := -1
 var _index: int = -1
 var _skin: Color
 var _hair: Color
@@ -34,12 +36,13 @@ var _indices := PackedInt32Array()
 
 
 func set_client(index: int) -> void:
-	if index == _index and _body:
+	if index == _customer and _body:
 		return
-	_index = clampi(index, 0, 2)
-	_skin = SKIN[_index]
-	_hair = HAIR[_index]
-	_coat = COAT[_index]
+	_customer = clampi(index, 0, PROFILES.size()-1)
+	_index = PROFILES[_customer]
+	_skin = SKIN[_customer]
+	_hair = HAIR[_customer]
+	_coat = COAT[_customer]
 	_time = _index * 0.8
 	_previous = position
 	_material.vertex_color_use_as_albedo = true
@@ -52,7 +55,7 @@ func set_client(index: int) -> void:
 		_arms.clear()
 	_body = Node3D.new()
 	_body.name = "Customer"
-	_body.scale = Vector3.ONE * SCALE_FACTOR[_index]
+	_body.scale = Vector3.ONE * SCALE_FACTOR[_customer]
 	add_child(_body)
 	_clothes()
 	_torso = _part(_body, "Torso", Vector3(0, 96, 0))
@@ -139,7 +142,7 @@ func _expression() -> void:
 		var origin := Vector3(x, 0, 9.95 + forward)
 		var tilt := Basis(Vector3.UP, 0.35 * s)
 		_oval(origin, Vector3(1.83, 0.87, 0.58), Color("fff5e3"), 16, 8, tilt)
-		_oval(Vector3(s * 3.18, 0.05, 10.38 + forward), Vector3(0.8, 0.86, 0.28), IRIS[_index], 12, 8, tilt)
+		_oval(Vector3(s * 3.18, 0.05, 10.38 + forward), Vector3(0.8, 0.86, 0.28), IRIS[_customer], 12, 8, tilt)
 		_oval(Vector3(s * 3.17, 0.095, 10.58 + forward), Vector3(0.49, 0.57, 0.15), DARK, 12, 8, tilt)
 		_oval(Vector3(s * 3.15 - 0.13, 0.36, 10.74 + forward), Vector3.ONE * 0.13, Color.WHITE, 8)
 		var lash := [Vector3(-1.82 * s, -0.18, 0.05), Vector3(-1.12 * s, 0.54, 0.23),
@@ -191,7 +194,7 @@ func _hairstyle() -> void:
 
 
 func _beard_and_cap() -> void:
-	var beard := Color("635954")
+	var beard := _hair.lightened(0.06)
 	_oval(Vector3(0, 13.78, -2.88), Vector3(9.28, 9.74, 8.94), beard, 18)
 	_loft(beard, [[-0.8, 0.1, 0.1, 6], [-0.38, 3.21, 3.74, 6.28], [0.87, 5.27, 5.9, 4.72],
 		[2.43, 6.92, 7.65, 3.0], [3.7, 7.12, 7.7, 2.07]], 18, 2.5)
@@ -201,7 +204,13 @@ func _beard_and_cap() -> void:
 			[1.46, 1.27, 1.66, 1.74, 1.81])
 		_tube(_hair, [Vector3(0.0, 5.72, 10.38), Vector3(s * 1.75, 5.67, 10.34),
 			Vector3(s * 3.25, 5.18, 9.87), Vector3(s * 4.2, 4.27, 9.46)], [0.34, 0.72, 0.61, 0.32])
-	var cap := Color("243449")
+	if _customer == 4:
+		_oval(Vector3(0, 18.7, -1.6), Vector3(9.2, 6.85, 10.1), _hair, 20)
+		for s: int in [-1,1]:
+			_hoop(Vector3(3.55*s, 11.35, 11.25), Vector2(3.04, 2.3), DARK, 0.18)
+		_tube(DARK, [Vector3(-0.74,11.7,11.25), Vector3(0.74,11.7,11.25)], [0.19,0.19])
+		return
+	var cap := Color("243449") if _customer == 1 else Color("913426")
 	_loft(cap, [[14.67, 9.92, 11.2, 0.13], [16.4, 10.14, 11.83, 0.01],
 		[20.4, 9.68, 10.89, -0.16], [23.89, 8.19, 8.91, -0.24],
 		[25.04, 4.7, 5.8, -0.34], [25.58, 0.1, 0.1, -0.52]], 18)
@@ -219,7 +228,7 @@ func _beard_and_cap() -> void:
 func _clothes() -> void:
 	var male := _index == 1
 	var coat_size := 1.15 if male else 1.0
-	var shirt: Color = SHIRT[_index]
+	var shirt: Color = SHIRT[_customer]
 	# Torso pivot at the waist, 96 cm above the floor.
 	_loft(_skin.darkened(0.08), [[45, 7.85, 7, 0.9], [54, 5.84, 5.33, 1.25],
 		[63, 5.66, 5.75, 1.44], [65, 6, 6.12, 1.5]])
@@ -262,6 +271,9 @@ func _clothes() -> void:
 			_tube(trim, [Vector3(s * 9.5, 33.67, 12.99), Vector3(s * 15, 33.67, 11.21),
 				Vector3(s * 19, 33.67, 9.24)], [0.85, 0.84, 0.72])
 			_oval(Vector3(s * 14.37, 32.87, 12.28), Vector3.ONE * 0.56, GOLD)
+	if _customer == 3:
+		for s: int in [-1,1]:
+			_tube(Color("d3dcdb"), [Vector3(7*s,25,11.85), Vector3(13*s,25,10.29), Vector3(20*s,25,6.6)], [1.32,1.32,1.32])
 	if _index == 0:
 		_oval(Vector3(0, 41.11, 13.64), Vector3(0.78, 1.09, 0.35), GOLD)
 		_hoop(Vector3(6.96, 38.12, 14.19), Vector2(0.52, 1.11), GOLD, 0.21)
@@ -308,13 +320,13 @@ func _leg(s: int) -> void:
 	var x := s * 9.17
 	var ankle := s * (12.09 if _index != 1 else 13.01)
 	var z := s * 2.44
-	_loft(PANTS[_index], [[-78.76, 6.05, 6.79, z, ankle], [-76.9, 6.94, 7.41, z, ankle],
+	_loft(PANTS[_customer], [[-78.76, 6.05, 6.79, z, ankle], [-76.9, 6.94, 7.41, z, ankle],
 		[-73, 6.25, 7.24, z, ankle], [-64.96, 6.89, 8.01, z - 1.23, ankle],
 		[-51, 7.22, 8.51, z - 0.76, ankle], [-43.53, 7.25, 8.31, z, ankle],
 		[-40.42, 7.48, 8.94, z + 1.2, ankle], [-38, 7.02, 8.53, z, ankle],
 		[-33.83, 7.92, 9.35, z, ankle], [-16, 8.6, 9.63, 0, x],
 		[1, 8.95, 9.22, 0, s * 8.58], [8, 9.02, 8.85, 0, s * 8.15]])
-	var shoe: Color = SHOES[_index]
+	var shoe: Color = SHOES[_customer]
 	var sole := Color("eee3cf") if _index == 0 else Color("262128")
 	_loft(sole, [[-88, 0.06, 0.06, z + 5.15, ankle], [-88, 6.03, 13.42, z + 5.15, ankle], [-87.53, 6.33, 13.74, z + 5, ankle],
 		[-85.38, 6.39, 13.92, z + 5.07, ankle]], 12, 2.7)

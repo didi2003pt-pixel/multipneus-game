@@ -80,7 +80,7 @@ func save(data: Dictionary) -> Dictionary:
 	var decoded: Dictionary = normalize(JSON.parse_string(JSON.stringify(state, "", true, true)))
 	var document: Dictionary = {
 		"schema_version": VERSION,
-		"game_version": "0.2.0",
+		"game_version": "0.3.0",
 		"saved_at": Time.get_datetime_string_from_system(true) + "Z",
 		"data": state,
 		"checksum": _digest(decoded),
